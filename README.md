@@ -99,6 +99,15 @@ Notes:
 - Every `seed*.mjs` script (except `seed1`, `seed2` and `seed3`, which are small early test scripts) **deletes all existing data** before inserting its own. They are alternative datasets for testing specific dashboards, not steps to run in sequence.
 - The database file is listed in `.gitignore`, so it is created locally and never committed.
 
+## Disclaimer
+
+This is a research project focused on exploring DuckDB for analytical workloads. It was not designed or hardened for production or for security. In particular:
+
+The app has no authentication or authorization.
+Some SQL queries are built with string interpolation instead of parameterized queries, so they are not protected against SQL injection.
+
+It is intended to run locally with the synthetic sample data included in the seed scripts. Do not expose it to the internet or load real student data into it.
+
 ## Team
 Built by a team of four for the Databases II course:
 
