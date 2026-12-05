@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Grades Analysis: DuckDB as an OLAP engine
 
-## Getting Started
+An academic management and analytics dashboard built to explore **DuckDB as an analytical (OLAP) database**. It answers questions such as: what is the approval rate per campus, degree or course? How do students perform across school, high school and university? How do groups and professors compare?
 
-First, run the development server:
+The project was developed as a research assignment for a **Databases II** course. All data in the repository is synthetic.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features
+
+The home page lets you pick a student or a professor and jump to the analytics dashboards.
+
+| Page | What it shows |
+|---|---|
+| **Student profile** | Courses, grades and attendance of a student, with the ability to edit them |
+| **Professor profile** | Groups taught by a professor and their performance score, editable |
+| **Performance analytics** | Average grade across three stages (school, high school, university), overall and per student |
+| **Individual analytics** | Grades obtained per course for a selected student |
+| **Group analytics** | Average grade per group and approval vs. failure rate, filterable by professor and group |
+| **Campus statistics** | Approval rate, grade variation and averages per campus, with date filters |
+| **Degree statistics** | The same metrics per degree, with date filters |
+| **Course statistics** | The same metrics per course, filterable by professor, group and date range |
+
+Charts are rendered with Recharts (bar, line, area and pie).
+
+Metrics follow these rules: a grade of **70 or higher** counts as passing. In the campus and degree statistics, an enrollment is counted as *approved* only with a grade of at least 70 **and** attendance of at least 85.
+
+## Data model
+
+A normalized relational schema is created automatically on first run. The `studentXgrupo` table (grade and attendance per student and group) acts as the central fact table that the analytical queries aggregate over.
+
+```text
+university ──< degree >──< courseXdegree >── course
+                  │                            │
+          studentXdegree                     grupo ──> tutor
+                  │                            │
+              student ──< studentXgrupo >──────┘
+                  │
+             headquarter
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Analytical queries use DuckDB SQL with aggregations (`AVG`, `SUM(CASE ...)`, `COUNT(DISTINCT ...)`), CTEs, `GROUP BY` and joins across these tables.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tech stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Database:** DuckDB (embedded, stored in a single `investigacion.duckdb` file)
+- **Framework:** Next.js 16 (App Router, Server Actions) with React 19 and TypeScript
+- **UI:** Tailwind CSS 4 and Recharts
+- **Architecture:** data access objects in `backend/` (one per analytical area), called from Server Actions in `app/`
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+.
+├── app/                      # Pages and Server Actions, one folder per dashboard
+│   ├── start/                # Home page
+│   ├── perfilEstudiante/     # Student profile
+│   ├── perfilProfesor/       # Professor profile
+│   ├── analiticaRendimiento/ # Performance across school stages
+│   ├── analiticaIndividual/  # Per-student analytics
+│   ├── analiticaGrupos/      # Group analytics
+│   ├── sede/                 # Campus statistics
+│   ├── carrera/              # Degree statistics
+│   └── curso/                # Course statistics
+├── backend/                  # DuckDB connection, schema and DAOs
+├── public/                   # Static assets
+└── seed*.mjs                 # Scripts that load synthetic sample data
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Running it locally
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Requirements:** Node.js and npm.
 
-## Deploy on Vercel
+1. **Install dependencies:**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   npm install
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2. **Start the app once** so the database file and its tables are created. Open `http://localhost:3000` in the browser (it redirects to `/start`), then stop the server with `Ctrl+C`.
+
+   ```bash
+   npm run dev
+   ```
+
+3. **Load sample data.** `seedCarrera.mjs` is the most complete dataset (4 campuses, 2 universities, 3 degrees, 24 students and 48 enrollments) and works with every dashboard:
+
+   ```bash
+   node seedCarrera.mjs
+   ```
+
+4. **Start the app again** and explore:
+
+   ```bash
+   npm run dev
+   ```
+
+Notes:
+
+- DuckDB allows only one process to open the database file for writing, so **stop the dev server before running a seed script**.
+- Every `seed*.mjs` script (except `seed1`, `seed2` and `seed3`, which are small early test scripts) **deletes all existing data** before inserting its own. They are alternative datasets for testing specific dashboards, not steps to run in sequence.
+- The database file is listed in `.gitignore`, so it is created locally and never committed.
+
+## Team
+Built by a team of four for the Databases II course:
+
+- Josué Herrera Zúñiga
+- Santiago Ramírez Herrera
+- Alejandro Herrera Gutiérrez
+- Morelia Ramírez Torres
+
+> This repository is a copy of the original project, which lives in a private repository.
